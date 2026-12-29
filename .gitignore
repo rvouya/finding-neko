@@ -1,0 +1,14 @@
+/Library/
+/Temp/
+/Obj/
+/Logs/
+/UserSettings/
+/Build/
+/.vscode/
+/.vs/
+*.csproj
+*.sln
+*.slnx
+/uji.png
+__pycache__/
+*.blend1
