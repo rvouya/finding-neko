@@ -3,7 +3,10 @@
 Game detektif 3D: cari kucing calico gendut yang hilang di sebuah jalan di Jepang, lalu dapatkan kepercayaannya.
 Final Project mata kuliah **3D Modelling**, Institut Teknologi Sepuluh Nopember. Opsi 1: Aplikasi Interaktif 3D.
 
-**Anggota kelompok:** _(isi: nama dan NRP tiga anggota)_
+**Anggota kelompok:**
+- Kayla Riza Putri Irjayanto (5054241028)
+- Jylan Annisa Mumtaza Syidana (5054241031)
+- Ahmad Naufal Farras (5054241038)
 
 ![Menu](Dokumen/menu.jpg)
 
