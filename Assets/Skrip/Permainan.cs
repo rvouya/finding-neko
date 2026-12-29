@@ -35,7 +35,7 @@ public class Permainan : MonoBehaviour {
         panelCatatan.SetActive((sisaCatatan -= Time.deltaTime) > 0); grupCatatan.alpha = Mathf.Clamp01(sisaCatatan * 3); Koin(); Hud(); Hint(k); if (belanja) return;
         var pos = pemain.transform.position; float Jarak(Transform t) => Vector3.Distance(t.position, pos);
         var p = petunjuk.Where(x => !x.sudah && Jarak(x.transform) < x.jarak).OrderBy(x => Jarak(x.transform)).FirstOrDefault(); var u = tas.Count < ikonUmpan.Length ? sajian.FirstOrDefault(x => x != kucing.incaran && Jarak(x.g.transform) < 1.3f) : null; var diToko = Jarak(toko) < 2; if (u != null && diToko && Jarak(toko) < Jarak(u.g.transform)) u = null;   // yang lebih dekat menang
-        teksAjakan.text = pemain.Sibuk ? "" : u != null ? Tuts("E") + "Ambil lagi umpannya" : p ? Tuts("E") + "Periksa " + p.nama : diToko ? Tuts("E") + "Belanja di Lawson" : tas.Count > 0 ? Tuts("F") + $"Pasang {Nama[(int)tas[0]]} di sini" : "";
+        teksAjakan.text = pemain.Sibuk ? "" : u != null ? Tuts("E") + "Ambil lagi umpannya" : p ? Tuts("E") + "Periksa " + p.nama : diToko ? Tuts("E") + "Belanja di Lawson" + (tas.Count > 0 ? "   " + Tuts("F") + $"Pasang {Nama[(int)tas[0]]}" : "") : tas.Count > 0 ? Tuts("F") + $"Pasang {Nama[(int)tas[0]]} di sini" : "";
         if (pemain.Sibuk) return;
         if (k.eKey.wasPressedThisFrame) { if (u != null) { Suara.Main("taruh", .5f); tas.Add(u.jenis); Habis(u); } else if (p) { Suara.Main("kertas", .8f); p.sudah = true; var isi = Isi(p.catatan); buku += "• " + isi + "\n"; Catat(isi); pemain.Aksi(p.gerak, p.mulai, p.lama); balon.Muncul(pemain.transform); } else if (diToko) BukaToko(); }
         if (k.fKey.wasPressedThisFrame && tas.Count > 0) Pasang();

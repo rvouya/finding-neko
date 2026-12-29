@@ -1,0 +1,13 @@
+using System.Linq; using UnityEditor; using UnityEditor.SceneManagement; using UnityEngine;
+/// Ukur celah antara alas tiap bangunan dan tanah di bawahnya. Alat/unity.sh UjiLayang.Cek
+public static class UjiLayang {
+    public static void Cek() {
+        EditorSceneManager.OpenScene("Assets/Adegan/Main.unity"); if (System.Environment.GetEnvironmentVariable("FOTO") != null) { var k = Camera.main; foreach (var (n, p, a) in new[] { ("0", new Vector3(-30, 1.6f, 0), new Vector3(3, 265, 0)), ("a", new Vector3(-30, 1.6f, 0), new Vector3(3, 265, 0)), ("b", new Vector3(22, 1.6f, 0), new Vector3(3, 95, 0)), ("c", new Vector3(-1, 1.6f, -1), new Vector3(-6, 60, 0)), ("d", new Vector3(8, 1.6f, -.5f), new Vector3(-4, 292, 0)), ("e", new Vector3(-12, 1.6f, -2), new Vector3(-8, 75, 0)), ("f", new Vector3(-19.3f, 1.6f, 2.6f), new Vector3(0, 185, 0)), ("g", new Vector3(5, 1.6f, 0), new Vector3(-30, 200, 0)) }) { k.transform.SetPositionAndRotation(p, Quaternion.Euler(a)); Uji.Foto(k, $"Logs/main_g_{n}.jpg"); } } var semua = Object.FindObjectsByType<MeshRenderer>(); var tanah = semua.Where(r => r.name.StartsWith("jalan")).Select(r => { var g = new GameObject("t") { layer = 31 }; g.transform.SetPositionAndRotation(r.transform.position, r.transform.rotation); g.transform.localScale = r.transform.lossyScale; g.AddComponent<MeshCollider>().sharedMesh = r.GetComponent<MeshFilter>().sharedMesh; return r.name; }).ToArray(); Physics.SyncTransforms(); Debug.Log("UKUR tanah " + string.Join(",", tanah)); var gagal = 0;
+        foreach (var r in semua.Where(r => r.name.StartsWith("BGN_") || r.name.StartsWith("VM_") || r.name.StartsWith("PR_") || r.name.StartsWith("PH_")).OrderBy(r => r.name)) {
+            var b = r.bounds; var celah = new[] { (-.45f, -.45f), (.45f, -.45f), (-.45f, .45f), (.45f, .45f), (0, 0) }.Select(q => Physics.Raycast(new Vector3(b.center.x + b.size.x * q.Item1, b.min.y + 1.5f, b.center.z + b.size.z * q.Item2), Vector3.down, out var h, 6, 1 << 31) ? b.min.y - h.point.y : 9).ToArray(); var buruk = celah.Max() > .06f; if (buruk) gagal++;
+            if (buruk || r.name.StartsWith("BGN_awning")) Debug.Log($"UKUR {(buruk ? "MELAYANG" : "ok")} {r.name} x {b.min.x:0.0}..{b.max.x:0.0} z {b.min.z:0.0}..{b.max.z:0.0} alas {b.min.y:0.00} celah {string.Join(" ", celah.Select(c => c.ToString("0.00")))}");
+        }
+        for (var z = 18; z >= -18; z -= 2) Debug.Log($"UKUR peta z{z + 50} " + string.Concat(Enumerable.Range(-20, 41).Select(i => Physics.Raycast(new Vector3(i * 4, 3, z), Vector3.down, out var h, 9, 1 << 31) ? h.point.y > .08f ? "#" : "+" : ".")));
+        Debug.Log("UKUR melayang " + gagal); EditorApplication.Exit(0);
+    }
+}

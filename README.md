@@ -27,6 +27,7 @@ Unduh `FindingNeko.zip` di halaman **Releases**, ekstrak, lalu buka `FindingNeko
 |---|---|
 | WASD / Mouse | jalan / lihat |
 | Shift / Ctrl | lari / mengendap |
+| Spasi | lompat (kucing di dekatmu bisa kaget) |
 | E | periksa, belanja, ambil umpan |
 | F | pasang umpan |
 | H | panah petunjuk arah |

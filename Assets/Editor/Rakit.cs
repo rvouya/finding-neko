@@ -45,7 +45,7 @@ public static class Rakit {
     static void Cahaya() {
         var l = new GameObject("Matahari").AddComponent<Light>(); l.type = LightType.Directional; l.shadows = LightShadows.Soft; l.intensity = 2.1f; l.color = new Color(1, .9f, .74f); l.transform.rotation = Quaternion.Euler(44, 118, 0); RenderSettings.sun = l;
         var s = AssetDatabase.LoadAssetAtPath<Material>(B + "langit.mat"); if (!s) { s = new Material(Shader.Find("Skybox/Procedural")); AssetDatabase.CreateAsset(s, B + "langit.mat"); }
-        s.SetColor("_SkyTint", new Color(.42f, .52f, .62f)); s.SetFloat("_AtmosphereThickness", .85f); s.SetFloat("_Exposure", 1.25f); s.SetColor("_GroundColor", new Color(.7f, .72f, .72f)); RenderSettings.skybox = s;
+        s.shader = Muat<Shader>("Assets/Setelan/LangitAwan.shader"); s.SetVector("_Matahari", -l.transform.forward); RenderSettings.skybox = s;
         RenderSettings.ambientMode = AmbientMode.Trilight; RenderSettings.ambientSkyColor = new Color(.86f, .95f, 1.08f); RenderSettings.ambientEquatorColor = new Color(.86f, .8f, .74f); RenderSettings.ambientGroundColor = new Color(.56f, .5f, .45f);
         RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogDensity = .013f; RenderSettings.fogColor = new Color(.78f, .85f, .92f);
         AssetDatabase.DeleteAsset("Assets/Setelan/Efek.asset"); var v = new GameObject("Efek").AddComponent<Volume>(); var p = ScriptableObject.CreateInstance<VolumeProfile>(); AssetDatabase.CreateAsset(p, "Assets/Setelan/Efek.asset"); v.sharedProfile = p;
@@ -54,8 +54,12 @@ public static class Rakit {
     }
     static void Kota() {
         var k = (GameObject)PrefabUtility.InstantiatePrefab(Muat<GameObject>(M + "kota.fbx")); k.name = "Kota"; k.transform.rotation = Quaternion.Euler(0, 180, 0); var bahan = new Dictionary<string, Material>(); var n = 0;
+        // Sakura aslinya tersembunyi di belakang gedung: tanam juga di tepi trotoar, dan ganti sebagian pohon hijau di belakang
+        var sakura = k.GetComponentsInChildren<MeshRenderer>().First(x => x.name == "PH_sakura__0"); foreach (var x in k.GetComponentsInChildren<MeshRenderer>().Where(x => x.name is "PH_a__0" or "PH_b__1" or "PH_c__0")) { x.GetComponent<MeshFilter>().sharedMesh = sakura.GetComponent<MeshFilter>().sharedMesh; x.sharedMaterials = sakura.sharedMaterials; }
+        foreach (var (x, y, u, d) in new[] { (-16.7f, -3.15f, .78f, 40f), (-5.3f, -3.2f, .7f, 200f), (4.4f, -3.1f, .84f, 115f), (14.3f, -3.25f, .72f, 310f), (20.6f, -3.1f, .8f, 75f), (30.1f, -3.2f, .74f, 160f), (9.3f, 3.0f, .62f, 250f), (-20.9f, 3.0f, .6f, 20f) }) { var t = Object.Instantiate(sakura.gameObject, k.transform).transform; t.name = "PH_sakura tepi"; t.SetPositionAndRotation(P(x, y, .1f), Quaternion.Euler(0, d, 0) * sakura.transform.rotation); t.localScale = sakura.transform.localScale * u; var h = new GameObject("tabrak sakura"); h.transform.SetParent(k.transform); h.transform.position = P(x, y, 1.6f); var c = h.AddComponent<CapsuleCollider>(); c.height = 3; c.radius = .24f; }
         foreach (var r in k.GetComponentsInChildren<MeshRenderer>()) {
-            r.sharedMaterials = r.sharedMaterials.Select(x => Regex.Replace(x.name, @"\.\d+$", "")).Select(x => bahan.TryGetValue(x, out var m) ? m : bahan[x] = Bahan(x)).ToArray(); n++; var g = r.gameObject; var j = r.name; g.isStatic = !j.StartsWith("PR_cone");
+            r.sharedMaterials = r.sharedMaterials.Select(x => Regex.Replace(x.name, @"\.\d+$", "")).Select(x => bahan.TryGetValue(x, out var m) ? m : bahan[x] = Bahan(x)).ToArray(); n++; var g = r.gameObject; var j = r.name; g.isStatic = !j.StartsWith("PR_cone") && !j.StartsWith("PH_sakura");
+            if (j.StartsWith("BGN_") && r.bounds.min.y > .2f) r.transform.position += Vector3.down * (r.bounds.min.y + .04f);   // deretan belakang tadinya melayang 0,5-1 m
             if (j.StartsWith("BGN_") || j.StartsWith("jalan")) g.AddComponent<MeshCollider>();
             else if (j.StartsWith("PH_") || j.StartsWith("PR_tiang") || j.StartsWith("PR_rambu")) { var h = new GameObject("tabrak " + j); h.transform.SetParent(k.transform); h.transform.position = r.transform.position + Vector3.up * 1.5f; var c = h.AddComponent<CapsuleCollider>(); c.height = 3; c.radius = j.StartsWith("PH_") ? .28f : .16f; }
             else if (j.StartsWith("PR_cone")) { g.AddComponent<MeshCollider>().convex = true; g.AddComponent<Rigidbody>().mass = 1.2f; }
@@ -77,6 +81,8 @@ public static class Rakit {
                 else if (j.StartsWith("PH_") || j.StartsWith("VM_") || j.StartsWith("SM_")) Salin(a, putar * (a.position - P(x, 0)) + P(x, 0), putar * a.rotation);
             }
         }
+        // Tanah di sela dan di belakang gedung, tepat di bawah permukaan jalan
+        var bawah = GameObject.CreatePrimitive(PrimitiveType.Plane); bawah.name = "jalan bawah"; Object.DestroyImmediate(bawah.GetComponent<Collider>()); bawah.transform.SetParent(luar); bawah.transform.position = new Vector3(0, -.06f, 0); bawah.transform.localScale = new Vector3(40, 1, 10); bawah.GetComponent<Renderer>().sharedMaterial = Bahan("jalan_tanah");
         Debug.Log($"UKUR kota {n} benda {bahan.Count} bahan");
     }
     static void Batas() {
@@ -110,7 +116,7 @@ public static class Rakit {
        
         var p = g.AddComponent<Pemain>(); p.anim = a; p.tubuh = t.GetComponentsInChildren<Renderer>(); foreach (var r in p.tubuh) { r.sharedMaterial = Bahan("tokoh"); ((SkinnedMeshRenderer)r).updateWhenOffscreen = true; }
         p.kepala = t.GetComponentsInChildren<Transform>().First(x => x.name.EndsWith("Head"));
-        var k = new GameObject("Kamera") { tag = "MainCamera" }.AddComponent<Camera>(); k.fieldOfView = 55; k.nearClipPlane = .05f; k.farClipPlane = 900; k.gameObject.AddComponent<AudioListener>(); k.GetUniversalAdditionalCameraData().renderPostProcessing = true; p.kamera = k.transform; k.transform.SetPositionAndRotation(P(-5, 1.6f, 1.5f), Quaternion.Euler(8, 95, 0)); return p;
+        var k = new GameObject("Kamera") { tag = "MainCamera" }.AddComponent<Camera>(); k.fieldOfView = 55; k.nearClipPlane = .05f; k.farClipPlane = 900; k.gameObject.AddComponent<AudioListener>(); k.GetUniversalAdditionalCameraData().renderPostProcessing = true; p.kamera = k.transform; p.debu = Particle("debu", 10, .5f, .22f, default, g.transform.position, false); p.debu.transform.SetParent(g.transform); k.transform.SetPositionAndRotation(P(-5, 1.6f, 1.5f), Quaternion.Euler(8, 95, 0)); return p;
     }
     static Kucing BuatKucing() {
         var g = new GameObject("Kucing") { layer = 6 }; g.transform.position = P(-8.9f, .5f, .02f); var a = g.AddComponent<NavMeshAgent>(); a.speed = 4.2f; a.acceleration = 14; a.angularSpeed = 720; a.radius = .18f; a.height = .5f; var k = g.AddComponent<Kucing>();
@@ -118,8 +124,7 @@ public static class Rakit {
         var ku = m.GetComponentInChildren<SkinnedMeshRenderer>(); ku.updateWhenOffscreen = true; k.kulit = ku; k.melek = Lit("kucing_melek", Color.white, Muat<Texture2D>(M + "kucing_badan.jpg"), .1f); k.merem = Lit("kucing_merem", Color.white, Muat<Texture2D>(M + "kucing_merem.jpg"), .1f); var rambut = Lit("kucing_bulu", Color.white, Muat<Texture2D>(M + "kucing_bulu.png"), .1f); rambut.SetFloat("_AlphaClip", 1); rambut.SetFloat("_Cutoff", .4f); rambut.SetFloat("_Cull", 0); rambut.EnableKeyword("_ALPHATEST_ON"); rambut.renderQueue = 2450;
         ku.sharedMaterials = ku.sharedMaterials.Select(x => x.name.StartsWith("bulu") ? rambut : k.melek).ToArray(); Debug.Log($"UKUR kucing {ku.bounds.size} tulang {ku.bones.Length} bahan {ku.sharedMaterials.Length}");
         k.debu = Particle("debu", 14, .7f, .3f, default, g.transform.position, false); k.debu.transform.SetParent(g.transform);
-        var h = new GameObject("Tempat sembunyi").transform; k.sembunyi = new[] { P(-8.9f, .5f), P(3.1f, 3.3f), P(10.4f, -4.7f), P(-12.4f, -4.6f), P(26.5f, 3.2f), P(-18.6f, 3.2f), P(28.5f, -4.6f), P(-1.2f, -4.7f) }.Select((p, i) => { var t = new GameObject("Sembunyi " + i).transform; t.SetParent(h); t.position = p; return t; }).ToArray(); var tanda = new[] { ("BGN_kafe_bata__0", "kafe bata"), ("BGN_barber__0", "tukang cukur"), ("BGN_udon__0", "toko udon"), ("BGN_lawson__0", "Lawson"), ("BGN_oranye__0", "toko oranye"), ("BGN_awning_biru__0", "kedai beratap biru"), ("van__0", "van merah muda") }.Select(x => (GameObject.Find(x.Item1).GetComponent<Renderer>().bounds.center, x.Item2)).ToArray();
-        k.namaTempat = k.sembunyi.Select(t => { var (c, n) = tanda.OrderBy(x => Vector2.Distance(new Vector2(x.center.x, x.center.z), new Vector2(t.position.x, t.position.z))).First(); var dx = t.position.x - c.x; return Mathf.Abs(dx) < 4 ? "dekat " + n : (dx < 0 ? "ujung jalan setelah " : "ujung jalan sebelum ") + n; }).ToArray(); foreach (var n in k.namaTempat) Debug.Log("UKUR sembunyi " + n);
+        k.daerah = Rect.MinMaxRect(-31, -3.5f, 21, 5.2f); var tanda = new[] { ("BGN_kafe_bata__0", "kafe bata"), ("BGN_barber__0", "tukang cukur"), ("BGN_udon__0", "toko udon"), ("BGN_lawson__0", "Lawson"), ("BGN_oranye__0", "toko oranye"), ("BGN_awning_biru__0", "kedai beratap biru"), ("van__0", "van merah muda") }.Select(x => (GameObject.Find(x.Item1).GetComponent<Renderer>().bounds.center, x.Item2)).ToArray(); k.tanda = tanda.Select(x => new Vector3(x.center.x, 0, x.center.z)).ToArray(); k.namaTanda = tanda.Select(x => x.Item2).ToArray();
         k.balonNya = BuatBalon("balon_nya"); k.balonHuh = BuatBalon("balon_huh"); foreach (var b in new[] { k.balonNya, k.balonHuh }) b.geser = new Vector3(.25f, .85f, 0); return k;
     }
     static GameObject Papan(string gambar, float s, bool rebah) {
@@ -137,7 +142,7 @@ public static class Rakit {
         var d = B_("4 Bulu", P(20.6f, 3.45f, .13f), "gumpalan bulu", "Bulu oranye, hitam, dan putih, masih hangat. Dia tidur di dekat sini!", "Looking_Through_Files_Low", 3, 3);
         for (var i = 0; i < 5; i++) { var h = Papan("bulu", .42f, false); h.transform.SetParent(d.transform, false); h.transform.localPosition = Vector3.up * .1f; h.transform.localRotation = i < 3 ? Quaternion.Euler(0, i * 60, 0) : Quaternion.Euler(65, i * 90, 0); }   // gumpalan dari kartu helai bersilangan
         var e = B_("5 Catatan pemilik kafe", P(-4.3f, 2.75f, .13f), "catatan pemilik kafe", "\"Kucing itu? Dia tidak pernah mau {bukan}. Kalau dia makan, jangan ada yang bergerak!\"", "Look_Around", 11.4f, 2.6f);
-        var n = Papan("catatan", .55f, false); n.transform.SetParent(e.transform); n.transform.SetPositionAndRotation(P(-4.3f, 3.2f, .85f), Quaternion.Euler(12, 180, 0)); Halang("papan catatan", P(-4.3f, 3.16f, .8f), new Vector3(.62f, 1.4f, .3f)); foreach (var x in new[] { -.2f, .2f }) { var kk = GameObject.CreatePrimitive(PrimitiveType.Cube); kk.name = "kaki papan"; kk.transform.SetParent(e.transform); kk.transform.SetPositionAndRotation(P(-4.3f + x, 3.24f, .55f), Quaternion.Euler(12, 0, 0)); kk.transform.localScale = new Vector3(.035f, .95f, .03f); kk.GetComponent<Renderer>().sharedMaterial = Lit("kayu", new Color(.45f, .3f, .18f)); }
+        var n = Papan("catatan", .55f, false); n.transform.SetParent(e.transform); n.transform.SetPositionAndRotation(P(-4.3f, 3.2f, .85f), Quaternion.Euler(12, 180, 0)); Halang("papan catatan", P(-4.3f, 3.16f, .8f), new Vector3(.62f, 1.4f, .3f)); foreach (var x in new[] { -.2f, .2f }) { var kk = GameObject.CreatePrimitive(PrimitiveType.Cube); kk.name = "kaki papan"; kk.transform.SetParent(e.transform); kk.transform.SetPositionAndRotation(n.transform.position + n.transform.rotation * new Vector3(x, -.3f, .03f), n.transform.rotation); kk.transform.localScale = new Vector3(.035f, .95f, .03f); kk.GetComponent<Renderer>().sharedMaterial = Lit("kayu", new Color(.45f, .3f, .18f)); }
         return new[] { a, b, c, d, e };
     }
     static void Halang(string n, Vector3 p, Vector3 uk) { var g = new GameObject("halang " + n); g.transform.position = p; g.AddComponent<BoxCollider>().size = uk; }
@@ -175,7 +180,7 @@ public static class Rakit {
         }
         string K(string tombol, string guna) => $"<color=#{Permainan.Merah}>{tombol}</color> {guna}";
         var bawah = new Vector2(.5f, 0);
-        var kontrol = string.Join("     ", K("WASD", "jalan"), K("Mouse", "lihat"), K("Shift", "lari"), K("Ctrl", "mengendap"), K("E", "periksa")) + "\n" + string.Join("     ", K("F", "pasang umpan"), K("H", "petunjuk arah"), K("V", "sudut pandang"), K("Esc", "jeda"));
+        var kontrol = string.Join("     ", K("WASD", "jalan"), K("Mouse", "lihat"), K("Shift", "lari"), K("Spasi", "lompat"), K("Ctrl", "mengendap")) + "\n" + string.Join("     ", K("E", "periksa"), K("F", "pasang umpan"), K("H", "petunjuk arah"), K("V", "sudut pandang"), K("Esc", "jeda"));
         var m = I.panelMenu = Layar("Menu", .45f); Gambar("judul", m.transform, tengah, new Vector2(0, 235), new Vector2(900, 420)); Tombol(m.transform, "Mulai mencari", -70, I.Mulai); Tombol(m.transform, "Keluar", -165, I.Keluar); Pil("kontrol", m.transform, bawah, new Vector2(0, 40), 22, 0, kontrol);
         // HUD
         var h = I.panelHud = Layar("HUD", 0); (I.teksTujuan, I.grupTujuan) = Pil("tujuan", h.transform, new Vector2(0, 1), new Vector2(24, -30), 23, 1.5f);
