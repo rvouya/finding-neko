@@ -3,3 +3,9 @@ https://creativecommons.org/licenses/by-nc-sa/4.0/
 Diubah: dirangka dan dianimasikan ulang.
 
 Gerakan tokoh: Mixamo.
+
+Referensi pohon prosedural: "Procedural Tree - Blender Geometry Nodes" oleh Olivier Pinon (YouTube)
+https://www.youtube.com/watch?v=--KlVoWsoPk
+
+Referensi bangunan prosedural: "Blender: Procedural building with geometry nodes" oleh Kammerbild (YouTube)
+https://www.youtube.com/watch?v=RvMMALNTt2Y
